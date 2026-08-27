@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>TxLens demo</title>
+<style>
+  :root { --bg:#0b0e14; --card:#131824; --line:#232a3a; --txt:#e6e9f0; --dim:#8b93a7; --acc:#14f195; --acc2:#9945ff; }
+  * { box-sizing:border-box; margin:0; }
+  body { background:var(--bg); color:var(--txt); font:16px/1.55 system-ui,-apple-system,sans-serif; min-height:100vh; padding:40px 16px; }
+  .wrap { max-width:720px; margin:0 auto; }
+  h1 { font-size:28px; letter-spacing:-0.5px; }
+  h1 span { color:var(--acc); }
+  p.sub { color:var(--dim); margin:8px 0 24px; }
+  .row { display:flex; gap:10px; }
+  input[type=text] { flex:1; background:var(--card); border:1px solid var(--line); color:var(--txt); border-radius:10px; padding:13px 15px; font-size:15px; outline:none; }
+  input[type=text]:focus { border-color:var(--acc2); }
+  select { background:var(--card); color:var(--txt); border:1px solid var(--line); border-radius:10px; padding:0 12px; }
+  button { background:linear-gradient(90deg,var(--acc2),var(--acc)); border:none; color:#04121a; font-weight:700; border-radius:10px; padding:0 22px; cursor:pointer; font-size:15px; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; margin-top:18px; white-space:pre-wrap; word-break:break-word; }
+  .narrative { font-size:17px; line-height:1.9; }
+  .muted { color:var(--dim); font-size:13px; margin-top:14px; }
+  table { width:100%; border-collapse:collapse; margin-top:8px; font-size:14px; }
+  td { padding:6px 8px; border-top:1px solid var(--line); word-break:break-all; }
+  td.num { text-align:right; white-space:nowrap; }
+  .pos { color:var(--acc); } .neg { color:#ff8fa3; }
+  .tag { display:inline-block; background:#1c2333; border:1px solid var(--line); border-radius:999px; padding:3px 12px; margin:3px 4px 0 0; font-size:13px; }
+  .tag.known { border-color:var(--acc); }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Tx<span>Lens</span> 🔍</h1>
+  <p class="sub">Paste a Solana transaction signature. Get a plain-English explanation of what actually happened.</p>
+
+  <div class="row">
+    <input id="sig" type="text" placeholder="Transaction signature…" spellcheck="false" />
+    <select id="net"><option value="mainnet">Mainnet</option><option value="devnet">Devnet</option></select>
+    <button onclick="explain()">Explain</button>
+  </div>
+
+  <div id="out"></div>
+  <p class="muted">TxLens never stores your data — everything is fetched live from a Solana RPC node and parsed in memory.</p>
+</div>
+
+<script>
+async function explain() {
+  const sig = document.getElementById('sig').value.trim();
+  const net = document.getElementById('net').value;
+  const out = document.getElementById('out');
+  if (!sig) return;
+  out.innerHTML = '<div class="card muted">Fetching from chain…</div>';
+  try {
+    const r = await fetch('/api/tx?sig=' + encodeURIComponent(sig) + '&net=' + net);
+    const d = await r.json();
+    if (d.error) { out.innerHTML = '<div class="card err">' + d.error + '</div>'; return; }
+
+    let html = '<div class="card narrative">' + d.narrative.split('\n').map(l => '<div>' + l + '</div>').join('') + '</div>';
+
+    html += '<div class="card"><b>Programs invoked</b><br>' +
+      d.programsInvoked.map(p => '<span class="tag' + (p.known ? ' known' : '') + '">' + p.name + '</span>').join('') + '</div>';
+
+    if (d.solChanges.length) {
+      html += '<div class="card"><b>SOL balance changes</b><table>' +
+        d.solChanges.map(c =>
+          '<tr><td>' + c.pubkey.slice(0,4) + '…' + c.pubkey.slice(-4) + '</td><td class="num ' +
+          (c.deltaLamports > 0 ? 'pos' : 'neg') + '">' + (c.deltaLamports > 0 ? '+' : '') + c.human.replace('-','−') + '</td></tr>'
+        ).join('') + '</table></div>';
+    }
+
+    if (d.tokenTransfers.length) {
+      html += '<div class="card"><b>SPL token movements</b><table>' +
+        d.tokenTransfers.map(t =>
+          '<tr><td><b>' + (t.label || t.mint.slice(0,4) + '…') + '</b></td><td>' + t.owner.slice(0,4) + '…' + t.owner.slice(-4) + '</td><td class="num ' + (t.amountHuman && !t.amountHuman.startsWith('-') ? 'pos' : 'neg') + '">' + (t.amountHuman || t.amountRaw) + '</td></tr>'
+        ).join('') + '</table></div>';
+    }
+
+    html += '<p class="muted">Slot ' + d.slot.toLocaleString() + ' · Fee ' + (d.fee/1e9).toFixed(9) + ' SOL · ' +
+      new Date(d.blockTime * 1000).toLocaleString() + '</p>';
+
+    out.innerHTML = html;
+  } catch (e) {
+    out.innerHTML = '<div class="card err">Request failed: ' + e.message + '</div>';
+  }
+}
+document.getElementById('sig').addEventListener('keydown', e => { if (e.key === 'Enter') explain(); });
+// Auto-run for demos/screenshots: /demo.html?sig=...
+const q = new URLSearchParams(location.search).get('sig');
+if (q) { document.getElementById('sig').value = q; explain(); }
+</script>
+</body>
+</html>

@@ -1,0 +1,37 @@
+{
+  "name": "mermail-skill-txlens",
+  "version": "0.1.0",
+  "description": "TxLens x Mermail — plain-English Solana transaction explainer agent skill (inbox + wallet)",
+  "main": "src/parser.js",
+  "keywords": [
+    "mermail",
+    "solana",
+    "developer-tooling",
+    "agent-skill",
+    "txlens",
+    "mcp",
+    "inbox",
+    "solana-developer-tooling"
+  ],
+  "author": "erfan <eazari.dev@gmail.com>",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/eazariDev/txlens"
+  },
+  "mermail": {
+    "skillName": "mermail-txlens",
+    "inbox": true,
+    "wallet": true,
+    "templates": "https://mermail.app/templates"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "demo": "node pick-demo.js",
+    "test": "node test.js"
+  },
+  "dependencies": {},
+  "engines": {
+    "node": ">=22"
+  }
+}
