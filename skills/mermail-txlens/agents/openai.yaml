@@ -1,0 +1,11 @@
+interface:
+  display_name: "TxLens — Solana Tx Explainer"
+  short_description: "Explain any Solana transaction from Mermail inbox email into plain English"
+  default_prompt: "Use $mermail-txlens to explain Solana transaction signatures found in your Mermail inbox"
+dependencies:
+  tools:
+    - type: "mcp"
+      value: "mermail"
+      description: "Mermail workspace and mailbox MCP server"
+      transport: "streamable_http"
+      url: "https://console.mermail.app/mcp"
